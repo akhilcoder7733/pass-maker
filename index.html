@@ -1,0 +1,921 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="midnight">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>pass-maker</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Space+Grotesk:wght@300;400;500;600;700&family=DM+Sans:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+    <style>
+        /* ── Theme Variables ── */
+        :root, [data-theme="midnight"] {
+            --bg: #08080d; --bg-s: #0e0e16; --card: #13131d; --card-h: #1a1a28;
+            --border: #23233a; --text: #e4e4ec; --text-s: #7a7a98;
+            --accent: #f59e0b; --accent-h: #fbbf24; --accent-glow: rgba(245,158,11,0.15);
+            --char-up: #f59e0b; --char-lo: #e4e4ec; --char-num: #818cf8; --char-sym: #f472b6;
+            --blob1: rgba(245,158,11,0.07); --blob2: rgba(251,191,36,0.05); --blob3: rgba(245,158,11,0.035);
+        }
+        [data-theme="daylight"] {
+            --bg: #f5f2ec; --bg-s: #ebe7df; --card: #ffffff; --card-h: #fafaf8;
+            --border: #d8d2c6; --text: #1a1a1a; --text-s: #7a7268;
+            --accent: #0d9488; --accent-h: #14b8a6; --accent-glow: rgba(13,148,136,0.12);
+            --char-up: #0d9488; --char-lo: #1a1a1a; --char-num: #7c3aed; --char-sym: #e11d48;
+            --blob1: rgba(13,148,136,0.07); --blob2: rgba(20,184,166,0.05); --blob3: rgba(13,148,136,0.035);
+        }
+        [data-theme="forest"] {
+            --bg: #050c06; --bg-s: #091309; --card: #0e1a10; --card-h: #132216;
+            --border: #1a3a1f; --text: #cce4d0; --text-s: #5e9a68;
+            --accent: #84cc16; --accent-h: #a3e635; --accent-glow: rgba(132,204,22,0.12);
+            --char-up: #84cc16; --char-lo: #cce4d0; --char-num: #38bdf8; --char-sym: #fb923c;
+            --blob1: rgba(132,204,22,0.055); --blob2: rgba(163,230,53,0.035); --blob3: rgba(132,204,22,0.025);
+        }
+        [data-theme="dusk"] {
+            --bg: #0c0707; --bg-s: #130c0c; --card: #1a1111; --card-h: #221616;
+            --border: #382222; --text: #ecd0d0; --text-s: #9a6565;
+            --accent: #f97316; --accent-h: #fb923c; --accent-glow: rgba(249,115,22,0.12);
+            --char-up: #f97316; --char-lo: #ecd0d0; --char-num: #a78bfa; --char-sym: #f472b6;
+            --blob1: rgba(249,115,22,0.055); --blob2: rgba(251,146,60,0.035); --blob3: rgba(249,115,22,0.025);
+        }
+
+        /* ── Strength Colors (universal) ── */
+        :root {
+            --str-vw: #ef4444; --str-w: #f97316; --str-f: #eab308;
+            --str-s: #22c55e; --str-vs: #10b981;
+        }
+
+        /* ── Base ── */
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        html { scroll-behavior: smooth; }
+        body {
+            font-family: 'DM Sans', sans-serif;
+            background: var(--bg); color: var(--text);
+            min-height: 100vh; overflow-x: hidden;
+            transition: background 0.6s ease, color 0.5s ease;
+        }
+
+        /* ── Blobs ── */
+        .blob {
+            position: fixed; border-radius: 50%; pointer-events: none; z-index: 0;
+            filter: blur(90px);
+            transition: background 0.8s ease;
+        }
+        .blob-1 { width: 420px; height: 420px; background: var(--blob1); top: -120px; left: -120px; animation: bfloat1 22s ease-in-out infinite; }
+        .blob-2 { width: 340px; height: 340px; background: var(--blob2); bottom: -100px; right: -100px; animation: bfloat2 26s ease-in-out infinite; }
+        .blob-3 { width: 220px; height: 220px; background: var(--blob3); top: 45%; right: 8%; animation: bfloat3 19s ease-in-out infinite; }
+        @keyframes bfloat1 { 0%,100%{transform:translate(0,0) scale(1)} 33%{transform:translate(60px,40px) scale(1.08)} 66%{transform:translate(-30px,70px) scale(0.95)} }
+        @keyframes bfloat2 { 0%,100%{transform:translate(0,0) scale(1)} 33%{transform:translate(-50px,-30px) scale(1.1)} 66%{transform:translate(40px,-60px) scale(0.92)} }
+        @keyframes bfloat3 { 0%,100%{transform:translate(0,0) scale(1)} 50%{transform:translate(-40px,50px) scale(1.12)} }
+
+        /* ── App Shell ── */
+        #app { position: relative; z-index: 1; max-width: 540px; margin: 0 auto; padding: 20px 16px 40px; }
+
+        /* ── Cards ── */
+        .card {
+            background: var(--card); border: 1px solid var(--border); border-radius: 16px;
+            transition: background 0.5s ease, border-color 0.5s ease, box-shadow 0.3s ease;
+        }
+        .card:hover { box-shadow: 0 8px 32px rgba(0,0,0,0.12); }
+
+        /* ── Header ── */
+        .app-header {
+            display: flex; align-items: center; justify-content: space-between;
+            padding: 8px 0 28px;
+        }
+        .logo {
+            font-family: 'Space Grotesk', sans-serif; font-weight: 700; font-size: 1.45rem;
+            letter-spacing: -0.5px; color: var(--text); transition: color 0.5s ease;
+        }
+        .logo-dot { color: var(--accent); transition: color 0.5s ease; }
+        .theme-btn {
+            width: 42px; height: 42px; border-radius: 12px; border: 1px solid var(--border);
+            background: var(--card); color: var(--text-s); cursor: pointer;
+            display: flex; align-items: center; justify-content: center; font-size: 1rem;
+            transition: all 0.3s ease; position: relative;
+        }
+        .theme-btn:hover { border-color: var(--accent); color: var(--accent); background: var(--card-h); }
+        .theme-btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+        /* ── Theme Panel ── */
+        .theme-panel {
+            position: absolute; top: 60px; right: 0; width: 220px;
+            background: var(--card); border: 1px solid var(--border); border-radius: 14px;
+            padding: 8px; z-index: 100;
+            opacity: 0; visibility: hidden; transform: translateY(-8px) scale(0.97);
+            transition: all 0.25s cubic-bezier(0.4,0,0.2,1);
+            box-shadow: 0 16px 48px rgba(0,0,0,0.25);
+        }
+        .theme-panel.open { opacity: 1; visibility: visible; transform: translateY(0) scale(1); }
+        .theme-opt {
+            display: flex; align-items: center; gap: 10px; padding: 10px 12px;
+            border-radius: 10px; cursor: pointer; transition: background 0.2s ease;
+            border: none; background: none; width: 100%; text-align: left;
+            color: var(--text); font-family: 'DM Sans', sans-serif; font-size: 0.875rem;
+        }
+        .theme-opt:hover { background: var(--card-h); }
+        .theme-opt.active { background: var(--accent-glow); }
+        .theme-dots { display: flex; gap: 4px; flex-shrink: 0; }
+        .theme-dots span { width: 14px; height: 14px; border-radius: 50%; border: 1.5px solid var(--border); transition: border-color 0.3s; }
+        .theme-opt .check { margin-left: auto; color: var(--accent); opacity: 0; transition: opacity 0.2s; font-size: 0.8rem; }
+        .theme-opt.active .check { opacity: 1; }
+
+        /* ── Password Display ── */
+        .pw-area {
+            padding: 28px 24px 0;
+        }
+        .pw-display {
+            font-family: 'JetBrains Mono', monospace; font-size: 1.35rem; font-weight: 600;
+            min-height: 52px; display: flex; flex-wrap: wrap; align-items: center;
+            gap: 1px; letter-spacing: 1.5px; line-height: 1.8;
+            padding: 16px 18px; border-radius: 12px;
+            background: var(--bg-s); border: 1px solid var(--border);
+            cursor: pointer; position: relative; overflow-x: auto;
+            transition: background 0.5s ease, border-color 0.3s ease;
+        }
+        .pw-display:hover { border-color: var(--accent); }
+        .pw-display:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+        .pw-placeholder { color: var(--text-s); font-family: 'DM Sans', sans-serif; font-weight: 400; font-size: 0.95rem; letter-spacing: 0; }
+        .char { display: inline-block; transition: color 0.3s ease; }
+        .char-up { color: var(--char-up); }
+        .char-lo { color: var(--char-lo); }
+        .char-num { color: var(--char-num); }
+        .char-sym { color: var(--char-sym); }
+        @keyframes charIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
+        .char-anim { animation: charIn 0.25s ease-out both; }
+
+        /* ── Strength ── */
+        .strength-row { display: flex; align-items: center; gap: 12px; padding: 16px 0 4px; }
+        .strength-bar { display: flex; gap: 4px; flex: 1; }
+        .str-seg {
+            height: 5px; flex: 1; border-radius: 3px; background: var(--border);
+            transition: background 0.4s ease, box-shadow 0.4s ease;
+        }
+        .str-seg.filled { box-shadow: 0 0 8px currentColor; }
+        .str-label {
+            font-size: 0.78rem; font-weight: 600; white-space: nowrap;
+            transition: color 0.4s ease; min-width: 80px; text-align: right;
+        }
+        .entropy-info { font-size: 0.72rem; color: var(--text-s); padding: 4px 0 0; transition: color 0.5s ease; }
+
+        /* ── Action Buttons ── */
+        .actions { display: flex; gap: 10px; padding: 20px 24px 24px; }
+        .btn {
+            flex: 1; padding: 12px 16px; border-radius: 12px; border: none;
+            font-family: 'DM Sans', sans-serif; font-weight: 600; font-size: 0.88rem;
+            cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 8px;
+            transition: all 0.25s ease; position: relative; overflow: hidden;
+        }
+        .btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+        .btn-copy {
+            background: var(--bg-s); color: var(--text); border: 1px solid var(--border);
+            transition: all 0.3s ease;
+        }
+        .btn-copy:hover { border-color: var(--accent); color: var(--accent); }
+        .btn-copy.copied { border-color: var(--str-s); color: var(--str-s); }
+        .btn-gen {
+            background: var(--accent); color: #000; flex: 1.3;
+            box-shadow: 0 4px 16px var(--accent-glow);
+        }
+        .btn-gen:hover { background: var(--accent-h); box-shadow: 0 6px 24px var(--accent-glow); transform: translateY(-1px); }
+        .btn-gen:active { transform: scale(0.97) translateY(0); filter: brightness(0.92); }
+        .btn-gen .gen-icon { transition: transform 0.4s cubic-bezier(0.4,0,0.2,1); }
+        .btn-gen.spinning .gen-icon { transform: rotate(360deg); }
+
+        /* ── Options ── */
+        .opts-card { margin-top: 16px; padding: 24px; }
+        .opts-title {
+            font-family: 'Space Grotesk', sans-serif; font-weight: 600; font-size: 1rem;
+            margin-bottom: 20px; color: var(--text); transition: color 0.5s ease;
+        }
+        .length-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; }
+        .length-label { font-size: 0.85rem; color: var(--text-s); transition: color 0.5s ease; }
+        .length-val {
+            font-family: 'JetBrains Mono', monospace; font-weight: 700; font-size: 1.15rem;
+            color: var(--accent); min-width: 36px; text-align: right; transition: color 0.5s ease;
+        }
+        .length-presets { display: flex; gap: 6px; margin-bottom: 14px; flex-wrap: wrap; }
+        .preset-btn {
+            padding: 5px 12px; border-radius: 8px; border: 1px solid var(--border);
+            background: var(--bg-s); color: var(--text-s); font-size: 0.75rem;
+            font-family: 'JetBrains Mono', monospace; font-weight: 500;
+            cursor: pointer; transition: all 0.2s ease;
+        }
+        .preset-btn:hover { border-color: var(--accent); color: var(--accent); }
+        .preset-btn.active { background: var(--accent-glow); border-color: var(--accent); color: var(--accent); }
+
+        /* ── Range Slider ── */
+        input[type="range"] {
+            -webkit-appearance: none; appearance: none; width: 100%; height: 6px;
+            border-radius: 3px; outline: none; cursor: pointer;
+            background: var(--border); transition: background 0.1s;
+        }
+        input[type="range"]::-webkit-slider-thumb {
+            -webkit-appearance: none; width: 22px; height: 22px; border-radius: 50%;
+            background: var(--accent); border: 3px solid var(--card);
+            box-shadow: 0 0 0 2px var(--accent), 0 2px 8px var(--accent-glow);
+            cursor: grab; transition: box-shadow 0.3s ease, transform 0.2s ease;
+        }
+        input[type="range"]::-webkit-slider-thumb:hover { transform: scale(1.15); box-shadow: 0 0 0 3px var(--accent), 0 4px 16px var(--accent-glow); }
+        input[type="range"]::-webkit-slider-thumb:active { cursor: grabbing; transform: scale(1.05); }
+        input[type="range"]::-moz-range-thumb {
+            width: 22px; height: 22px; border-radius: 50%; background: var(--accent);
+            border: 3px solid var(--card); box-shadow: 0 0 0 2px var(--accent), 0 2px 8px var(--accent-glow);
+            cursor: grab;
+        }
+        input[type="range"]:focus-visible { outline: 2px solid var(--accent); outline-offset: 4px; border-radius: 3px; }
+
+        /* ── Toggle Switch ── */
+        .toggle-row {
+            display: flex; align-items: center; justify-content: space-between;
+            padding: 11px 0; border-bottom: 1px solid var(--border);
+            transition: border-color 0.5s ease;
+        }
+        .toggle-row:last-child { border-bottom: none; }
+        .toggle-info { display: flex; flex-direction: column; gap: 2px; }
+        .toggle-name { font-size: 0.88rem; font-weight: 500; color: var(--text); transition: color 0.5s ease; }
+        .toggle-desc { font-size: 0.72rem; color: var(--text-s); font-family: 'JetBrains Mono', monospace; transition: color 0.5s ease; }
+        .toggle-input { position: absolute; opacity: 0; width: 0; height: 0; }
+        .toggle-track {
+            width: 44px; height: 24px; border-radius: 12px; background: var(--border);
+            position: relative; cursor: pointer; flex-shrink: 0;
+            transition: background 0.3s ease;
+        }
+        .toggle-input:checked + .toggle-track { background: var(--accent); }
+        .toggle-thumb {
+            width: 18px; height: 18px; border-radius: 50%; background: #fff;
+            position: absolute; top: 3px; left: 3px;
+            transition: transform 0.3s cubic-bezier(0.68,-0.4,0.265,1.4);
+            box-shadow: 0 1px 4px rgba(0,0,0,0.2);
+        }
+        .toggle-input:checked + .toggle-track .toggle-thumb { transform: translateX(20px); }
+        .toggle-input:focus-visible + .toggle-track { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+        /* ── History ── */
+        .hist-card { margin-top: 16px; padding: 20px 24px; }
+        .hist-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 14px; }
+        .hist-title {
+            font-family: 'Space Grotesk', sans-serif; font-weight: 600; font-size: 1rem;
+            color: var(--text); transition: color 0.5s ease;
+        }
+        .hist-clear {
+            font-size: 0.75rem; color: var(--text-s); background: none; border: none;
+            cursor: pointer; font-family: 'DM Sans', sans-serif; padding: 4px 8px;
+            border-radius: 6px; transition: all 0.2s ease;
+        }
+        .hist-clear:hover { color: var(--str-vw); background: rgba(239,68,68,0.08); }
+        .hist-list { display: flex; flex-direction: column; gap: 6px; max-height: 220px; overflow-y: auto; }
+        .hist-list::-webkit-scrollbar { width: 4px; }
+        .hist-list::-webkit-scrollbar-track { background: transparent; }
+        .hist-list::-webkit-scrollbar-thumb { background: var(--border); border-radius: 2px; }
+        .hist-item {
+            display: flex; align-items: center; gap: 10px; padding: 10px 12px;
+            border-radius: 10px; background: var(--bg-s); border: 1px solid transparent;
+            transition: all 0.2s ease; cursor: default;
+        }
+        .hist-item:hover { border-color: var(--border); }
+        .hist-pw {
+            flex: 1; font-family: 'JetBrains Mono', monospace; font-size: 0.8rem;
+            font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+            color: var(--text); transition: color 0.5s ease;
+        }
+        .hist-dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; transition: background 0.3s; }
+        .hist-copy {
+            width: 32px; height: 32px; border-radius: 8px; border: 1px solid var(--border);
+            background: var(--card); color: var(--text-s); cursor: pointer;
+            display: flex; align-items: center; justify-content: center; font-size: 0.75rem;
+            opacity: 0; transition: all 0.2s ease; flex-shrink: 0;
+        }
+        .hist-item:hover .hist-copy { opacity: 1; }
+        .hist-copy:hover { border-color: var(--accent); color: var(--accent); }
+        .hist-empty { text-align: center; padding: 20px; color: var(--text-s); font-size: 0.85rem; }
+        @keyframes histIn { from { opacity: 0; transform: translateX(-8px); } to { opacity: 1; transform: translateX(0); } }
+        .hist-item-anim { animation: histIn 0.3s ease-out both; }
+
+        /* ── Toast ── */
+        .toast-container { position: fixed; bottom: 28px; left: 50%; transform: translateX(-50%); z-index: 999; pointer-events: none; }
+        .toast {
+            padding: 12px 20px; border-radius: 12px; font-size: 0.85rem; font-weight: 500;
+            background: var(--card); border: 1px solid var(--border); color: var(--text);
+            box-shadow: 0 12px 40px rgba(0,0,0,0.25);
+            opacity: 0; transform: translateY(16px) scale(0.95);
+            transition: all 0.3s cubic-bezier(0.4,0,0.2,1);
+            display: flex; align-items: center; gap: 8px; white-space: nowrap;
+        }
+        .toast.show { opacity: 1; transform: translateY(0) scale(1); }
+        .toast.error { border-color: var(--str-vw); }
+        .toast.error .toast-icon { color: var(--str-vw); }
+        .toast.success .toast-icon { color: var(--str-s); }
+        .toast-icon { font-size: 0.9rem; }
+
+        /* ── Card Entrance ── */
+        @keyframes cardUp { from { opacity: 0; transform: translateY(24px); } to { opacity: 1; transform: translateY(0); } }
+        .card-enter { animation: cardUp 0.55s ease-out both; }
+        .card-enter-d1 { animation-delay: 0.08s; }
+        .card-enter-d2 { animation-delay: 0.16s; }
+        .card-enter-d3 { animation-delay: 0.24s; }
+
+        /* ── Pulse on generate ── */
+        @keyframes cardPulse { 0%{box-shadow:0 0 0 0 var(--accent-glow)} 70%{box-shadow:0 0 0 8px transparent} 100%{box-shadow:0 0 0 0 transparent} }
+        .card-pulse { animation: cardPulse 0.5s ease-out; }
+
+        /* ── Responsive ── */
+        @media (max-width: 480px) {
+            #app { padding: 14px 12px 32px; }
+            .pw-display { font-size: 1.1rem; padding: 12px 14px; letter-spacing: 1px; }
+            .opts-card, .hist-card { padding: 18px 16px; }
+            .pw-area { padding: 22px 16px 0; }
+            .actions { padding: 16px 16px 20px; }
+            .logo { font-size: 1.25rem; }
+            .hist-copy { opacity: 1; }
+        }
+
+        /* ── Reduced Motion ── */
+        @media (prefers-reduced-motion: reduce) {
+            .blob { animation: none !important; }
+            .char-anim { animation: none !important; opacity: 1 !important; }
+            .card-enter { animation: none !important; opacity: 1 !important; transform: none !important; }
+            .hist-item-anim { animation: none !important; opacity: 1 !important; transform: none !important; }
+            *, *::before, *::after { transition-duration: 0.01ms !important; animation-duration: 0.01ms !important; }
+        }
+    </style>
+</head>
+<body>
+    <!-- Background Blobs -->
+    <div class="blob blob-1" aria-hidden="true"></div>
+    <div class="blob blob-2" aria-hidden="true"></div>
+    <div class="blob blob-3" aria-hidden="true"></div>
+
+    <div id="app">
+        <!-- Header -->
+        <header class="app-header">
+            <div class="logo">pass<span class="logo-dot">.</span>maker</div>
+            <div style="position:relative;">
+                <button class="theme-btn" id="themeBtn" aria-label="Switch theme" aria-expanded="false">
+                    <i class="fa-solid fa-palette"></i>
+                </button>
+                <div class="theme-panel" id="themePanel" role="listbox" aria-label="Theme selection">
+                    <button class="theme-opt active" data-theme-val="midnight" role="option" aria-selected="true">
+                        <div class="theme-dots"><span style="background:#08080d"></span><span style="background:#13131d"></span><span style="background:#f59e0b"></span></div>
+                        <span>Midnight</span>
+                        <i class="fa-solid fa-check check"></i>
+                    </button>
+                    <button class="theme-opt" data-theme-val="daylight" role="option" aria-selected="false">
+                        <div class="theme-dots"><span style="background:#f5f2ec"></span><span style="background:#ffffff"></span><span style="background:#0d9488"></span></div>
+                        <span>Daylight</span>
+                        <i class="fa-solid fa-check check"></i>
+                    </button>
+                    <button class="theme-opt" data-theme-val="forest" role="option" aria-selected="false">
+                        <div class="theme-dots"><span style="background:#050c06"></span><span style="background:#0e1a10"></span><span style="background:#84cc16"></span></div>
+                        <span>Forest</span>
+                        <i class="fa-solid fa-check check"></i>
+                    </button>
+                    <button class="theme-opt" data-theme-val="dusk" role="option" aria-selected="false">
+                        <div class="theme-dots"><span style="background:#0c0707"></span><span style="background:#1a1111"></span><span style="background:#f97316"></span></div>
+                        <span>Dusk</span>
+                        <i class="fa-solid fa-check check"></i>
+                    </button>
+                </div>
+            </div>
+        </header>
+
+        <main>
+            <!-- Generator Card -->
+            <div class="card card-enter" id="genCard">
+                <div class="pw-area">
+                    <div class="pw-display" id="pwDisplay" tabindex="0" role="textbox" aria-label="Generated password" aria-readonly="true">
+                        <span class="pw-placeholder">Click generate to start</span>
+                    </div>
+                    <div class="strength-row">
+                        <div class="strength-bar" id="strBar">
+                            <div class="str-seg" data-idx="0"></div>
+                            <div class="str-seg" data-idx="1"></div>
+                            <div class="str-seg" data-idx="2"></div>
+                            <div class="str-seg" data-idx="3"></div>
+                            <div class="str-seg" data-idx="4"></div>
+                        </div>
+                        <span class="str-label" id="strLabel" style="color:var(--text-s)">--</span>
+                    </div>
+                    <div class="entropy-info" id="entropyInfo"></div>
+                </div>
+                <div class="actions">
+                    <button class="btn btn-copy" id="copyBtn" aria-label="Copy password to clipboard">
+                        <i class="fa-regular fa-copy"></i>
+                        <span>Copy</span>
+                    </button>
+                    <button class="btn btn-gen" id="genBtn" aria-label="Generate new password">
+                        <i class="fa-solid fa-arrows-rotate gen-icon"></i>
+                        <span>Generate</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Options Card -->
+            <div class="card opts-card card-enter card-enter-d1">
+                <div class="opts-title">Customize</div>
+
+                <!-- Length -->
+                <div class="length-header">
+                    <span class="length-label">Password Length</span>
+                    <span class="length-val" id="lenVal">16</span>
+                </div>
+                <div class="length-presets" id="presets">
+                    <button class="preset-btn" data-len="8">8</button>
+                    <button class="preset-btn" data-len="12">12</button>
+                    <button class="preset-btn active" data-len="16">16</button>
+                    <button class="preset-btn" data-len="24">24</button>
+                    <button class="preset-btn" data-len="32">32</button>
+                    <button class="preset-btn" data-len="64">64</button>
+                </div>
+                <input type="range" id="lenSlider" min="4" max="128" value="16" aria-label="Password length">
+
+                <!-- Toggles -->
+                <div style="margin-top: 20px;">
+                    <label class="toggle-row">
+                        <div class="toggle-info">
+                            <span class="toggle-name">Uppercase</span>
+                            <span class="toggle-desc">A B C D E ...</span>
+                        </div>
+                        <input type="checkbox" class="toggle-input" id="togUpper" checked>
+                        <div class="toggle-track" onclick="this.previousElementSibling.click()">
+                            <div class="toggle-thumb"></div>
+                        </div>
+                    </label>
+                    <label class="toggle-row">
+                        <div class="toggle-info">
+                            <span class="toggle-name">Lowercase</span>
+                            <span class="toggle-desc">a b c d e ...</span>
+                        </div>
+                        <input type="checkbox" class="toggle-input" id="togLower" checked>
+                        <div class="toggle-track" onclick="this.previousElementSibling.click()">
+                            <div class="toggle-thumb"></div>
+                        </div>
+                    </label>
+                    <label class="toggle-row">
+                        <div class="toggle-info">
+                            <span class="toggle-name">Numbers</span>
+                            <span class="toggle-desc">0 1 2 3 4 ...</span>
+                        </div>
+                        <input type="checkbox" class="toggle-input" id="togNums" checked>
+                        <div class="toggle-track" onclick="this.previousElementSibling.click()">
+                            <div class="toggle-thumb"></div>
+                        </div>
+                    </label>
+                    <label class="toggle-row">
+                        <div class="toggle-info">
+                            <span class="toggle-name">Symbols</span>
+                            <span class="toggle-desc">! @ # $ % ^ ...</span>
+                        </div>
+                        <input type="checkbox" class="toggle-input" id="togSyms" checked>
+                        <div class="toggle-track" onclick="this.previousElementSibling.click()">
+                            <div class="toggle-thumb"></div>
+                        </div>
+                    </label>
+                    <label class="toggle-row">
+                        <div class="toggle-info">
+                            <span class="toggle-name">Exclude Ambiguous</span>
+                            <span class="toggle-desc">l 1 I O 0 o</span>
+                        </div>
+                        <input type="checkbox" class="toggle-input" id="togAmbig">
+                        <div class="toggle-track" onclick="this.previousElementSibling.click()">
+                            <div class="toggle-thumb"></div>
+                        </div>
+                    </label>
+                    <label class="toggle-row">
+                        <div class="toggle-info">
+                            <span class="toggle-name">No Repeated Chars</span>
+                            <span class="toggle-desc">each char unique</span>
+                        </div>
+                        <input type="checkbox" class="toggle-input" id="togNoRepeat">
+                        <div class="toggle-track" onclick="this.previousElementSibling.click()">
+                            <div class="toggle-thumb"></div>
+                        </div>
+                    </label>
+                </div>
+            </div>
+
+            <!-- History Card -->
+            <div class="card hist-card card-enter card-enter-d2">
+                <div class="hist-header">
+                    <span class="hist-title">History</span>
+                    <button class="hist-clear" id="histClear">Clear all</button>
+                </div>
+                <div class="hist-list" id="histList">
+                    <div class="hist-empty">No passwords generated yet</div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <!-- Toast -->
+    <div class="toast-container" id="toastContainer">
+        <div class="toast" id="toast">
+            <i class="toast-icon fa-solid fa-circle-check"></i>
+            <span id="toastMsg"></span>
+        </div>
+    </div>
+
+    <script>
+        /* ── State ── */
+        const state = {
+            password: '',
+            length: 16,
+            uppercase: true,
+            lowercase: true,
+            numbers: true,
+            symbols: true,
+            excludeAmbiguous: false,
+            noRepeated: false,
+            history: [],
+            theme: 'midnight'
+        };
+
+        /* ── Character Sets ── */
+        const SETS = {
+            upper: 'ABCDEFGHIJKLMNOPQRSTUVWXYZ',
+            lower: 'abcdefghijklmnopqrstuvwxyz',
+            nums:  '0123456789',
+            syms:  '!@#$%^&*()_+-=[]{}|;:,.<>?/~`'
+        };
+        const AMBIGUOUS = 'Il1O0o';
+
+        /* ── DOM Refs ── */
+        const $ = (sel) => document.querySelector(sel);
+        const $$ = (sel) => document.querySelectorAll(sel);
+
+        const pwDisplay   = $('#pwDisplay');
+        const strBar      = $('#strBar');
+        const strLabel    = $('#strLabel');
+        const entropyInfo = $('#entropyInfo');
+        const copyBtn     = $('#copyBtn');
+        const genBtn      = $('#genBtn');
+        const genCard     = $('#genCard');
+        const lenSlider   = $('#lenSlider');
+        const lenVal      = $('#lenVal');
+        const histList    = $('#histList');
+        const histClear   = $('#histClear');
+        const themeBtn    = $('#themeBtn');
+        const themePanel  = $('#themePanel');
+        const toastEl     = $('#toast');
+        const toastMsg    = $('#toastMsg');
+
+        let toastTimer = null;
+        let animFrameId = null;
+
+        /* ── Utility ── */
+        function pickRandom(str, excludeAmbiguous) {
+            let pool = str;
+            if (excludeAmbiguous) pool = pool.split('').filter(c => !AMBIGUOUS.includes(c)).join('');
+            if (!pool) return str[Math.floor(Math.random() * str.length)];
+            return pool[Math.floor(Math.random() * pool.length)];
+        }
+
+        function shuffleArray(arr) {
+            for (let i = arr.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [arr[i], arr[j]] = [arr[j], arr[i]];
+            }
+            return arr;
+        }
+
+        function getCharType(c) {
+            if (/[A-Z]/.test(c)) return 'up';
+            if (/[a-z]/.test(c)) return 'lo';
+            if (/[0-9]/.test(c)) return 'num';
+            return 'sym';
+        }
+
+        /* ── Strength Calculation ── */
+        function calcStrength(pw, charsetSize) {
+            if (!pw) return { level: -1, label: '--', color: 'var(--text-s)', percent: 0, entropy: 0 };
+            const entropy = Math.round(pw.length * Math.log2(Math.max(2, charsetSize)));
+            let level, label, color, percent;
+            if (entropy < 28)       { level=0; label='Very Weak';  color='var(--str-vw)'; percent=10; }
+            else if (entropy < 36)  { level=1; label='Weak';       color='var(--str-w)';  percent=30; }
+            else if (entropy < 60)  { level=2; label='Fair';       color='var(--str-f)';  percent=50; }
+            else if (entropy < 80)  { level=3; label='Strong';     color='var(--str-s)';  percent=75; }
+            else                    { level=4; label='Very Strong'; color='var(--str-vs)'; percent=100; }
+            return { level, label, color, percent, entropy };
+        }
+
+        /* ── Build Charset ── */
+        function buildCharset() {
+            let cs = '';
+            if (state.uppercase) cs += SETS.upper;
+            if (state.lowercase) cs += SETS.lower;
+            if (state.numbers)   cs += SETS.nums;
+            if (state.symbols)   cs += SETS.syms;
+            if (state.excludeAmbiguous) {
+                cs = cs.split('').filter(c => !AMBIGUOUS.includes(c)).join('');
+            }
+            return cs;
+        }
+
+        /* ── Generate Password ── */
+        function generate() {
+            const charset = buildCharset();
+            if (!charset) {
+                showToast('Enable at least one character type', 'error');
+                return;
+            }
+            if (state.noRepeated && state.length > charset.length) {
+                showToast(`Max length without repeats: ${charset.length}`, 'error');
+                return;
+            }
+
+            /* Ensure at least one from each enabled type */
+            let required = [];
+            if (state.uppercase) required.push(pickRandom(SETS.upper, state.excludeAmbiguous));
+            if (state.lowercase) required.push(pickRandom(SETS.lower, state.excludeAmbiguous));
+            if (state.numbers)   required.push(pickRandom(SETS.nums, state.excludeAmbiguous));
+            if (state.symbols)   required.push(pickRandom(SETS.syms, state.excludeAmbiguous));
+
+            let pw = [...required];
+            const remaining = state.length - required.length;
+
+            if (state.noRepeated) {
+                let avail = charset.split('').filter(c => !pw.includes(c));
+                for (let i = 0; i < remaining && avail.length > 0; i++) {
+                    const idx = Math.floor(Math.random() * avail.length);
+                    pw.push(avail[idx]);
+                    avail.splice(idx, 1);
+                }
+            } else {
+                for (let i = 0; i < remaining; i++) {
+                    pw.push(charset[Math.floor(Math.random() * charset.length)]);
+                }
+            }
+
+            state.password = shuffleArray(pw).join('');
+
+            /* Spin icon */
+            genBtn.classList.add('spinning');
+            setTimeout(() => genBtn.classList.remove('spinning'), 400);
+
+            /* Pulse card */
+            genCard.classList.remove('card-pulse');
+            void genCard.offsetWidth; /* reflow */
+            genCard.classList.add('card-pulse');
+
+            animatePassword(state.password);
+            updateStrength(state.password, charset.length);
+            addHistory(state.password, charset.length);
+        }
+
+        /* ── Animate Password Characters ── */
+        function animatePassword(pw) {
+            if (animFrameId) clearTimeout(animFrameId);
+            pwDisplay.innerHTML = '';
+
+            const chars = pw.split('');
+            chars.forEach((c, i) => {
+                animFrameId = setTimeout(() => {
+                    const span = document.createElement('span');
+                    span.textContent = c;
+                    span.className = `char char-${getCharType(c)} char-anim`;
+                    span.style.animationDelay = '0ms';
+                    pwDisplay.appendChild(span);
+                }, i * 25);
+            });
+        }
+
+        /* ── Render Password Without Animation ── */
+        function renderPasswordStatic(pw) {
+            pwDisplay.innerHTML = '';
+            pw.split('').forEach(c => {
+                const span = document.createElement('span');
+                span.textContent = c;
+                span.className = `char char-${getCharType(c)}`;
+                pwDisplay.appendChild(span);
+            });
+        }
+
+        /* ── Update Strength Display ── */
+        function updateStrength(pw, charsetSize) {
+            const s = calcStrength(pw, charsetSize);
+            const segs = strBar.querySelectorAll('.str-seg');
+            segs.forEach((seg, i) => {
+                if (i <= s.level) {
+                    seg.classList.add('filled');
+                    seg.style.background = s.color;
+                    seg.style.color = s.color;
+                } else {
+                    seg.classList.remove('filled');
+                    seg.style.background = 'var(--border)';
+                    seg.style.color = '';
+                }
+            });
+            strLabel.textContent = s.label;
+            strLabel.style.color = s.level >= 0 ? s.color : 'var(--text-s)';
+            entropyInfo.textContent = s.entropy > 0 ? `~${s.entropy} bits of entropy` : '';
+        }
+
+        /* ── Copy to Clipboard ── */
+        async function copyPassword() {
+            if (!state.password) {
+                showToast('Generate a password first', 'error');
+                return;
+            }
+            try {
+                await navigator.clipboard.writeText(state.password);
+                copyBtn.classList.add('copied');
+                copyBtn.querySelector('i').className = 'fa-solid fa-check';
+                copyBtn.querySelector('span').textContent = 'Copied';
+                showToast('Password copied to clipboard', 'success');
+                setTimeout(() => {
+                    copyBtn.classList.remove('copied');
+                    copyBtn.querySelector('i').className = 'fa-regular fa-copy';
+                    copyBtn.querySelector('span').textContent = 'Copy';
+                }, 1800);
+            } catch {
+                showToast('Failed to copy', 'error');
+            }
+        }
+
+        /* ── Toast ── */
+        function showToast(msg, type = 'success') {
+            if (toastTimer) clearTimeout(toastTimer);
+            toastEl.className = 'toast ' + type;
+            toastEl.querySelector('.toast-icon').className =
+                type === 'error' ? 'toast-icon fa-solid fa-circle-xmark' : 'toast-icon fa-solid fa-circle-check';
+            toastMsg.textContent = msg;
+            requestAnimationFrame(() => {
+                toastEl.classList.add('show');
+            });
+            toastTimer = setTimeout(() => {
+                toastEl.classList.remove('show');
+            }, 2600);
+        }
+
+        /* ── History ── */
+        function addHistory(pw, charsetSize) {
+            const s = calcStrength(pw, charsetSize);
+            state.history.unshift({ pw, color: s.color, label: s.label });
+            if (state.history.length > 8) state.history.pop();
+            renderHistory();
+        }
+
+        function renderHistory() {
+            if (state.history.length === 0) {
+                histList.innerHTML = '<div class="hist-empty">No passwords generated yet</div>';
+                return;
+            }
+            histList.innerHTML = '';
+            state.history.forEach((item, i) => {
+                const div = document.createElement('div');
+                div.className = 'hist-item hist-item-anim';
+                div.style.animationDelay = `${i * 40}ms`;
+                div.innerHTML = `
+                    <span class="hist-dot" style="background:${item.color}"></span>
+                    <span class="hist-pw" title="${item.pw}">${item.pw}</span>
+                    <button class="hist-copy" aria-label="Copy this password" data-copy="${item.pw}">
+                        <i class="fa-regular fa-copy"></i>
+                    </button>
+                `;
+                histList.appendChild(div);
+            });
+
+            /* Attach copy listeners */
+            histList.querySelectorAll('.hist-copy').forEach(btn => {
+                btn.addEventListener('click', async (e) => {
+                    e.stopPropagation();
+                    const pw = btn.getAttribute('data-copy');
+                    try {
+                        await navigator.clipboard.writeText(pw);
+                        btn.querySelector('i').className = 'fa-solid fa-check';
+                        btn.style.color = 'var(--str-s)';
+                        btn.style.borderColor = 'var(--str-s)';
+                        showToast('Copied from history', 'success');
+                        setTimeout(() => {
+                            btn.querySelector('i').className = 'fa-regular fa-copy';
+                            btn.style.color = '';
+                            btn.style.borderColor = '';
+                        }, 1400);
+                    } catch {
+                        showToast('Failed to copy', 'error');
+                    }
+                });
+            });
+        }
+
+        /* ── Slider Fill ── */
+        function updateSliderFill() {
+            const min = parseInt(lenSlider.min);
+            const max = parseInt(lenSlider.max);
+            const val = parseInt(lenSlider.value);
+            const pct = ((val - min) / (max - min)) * 100;
+            lenSlider.style.background = `linear-gradient(to right, var(--accent) 0%, var(--accent) ${pct}%, var(--border) ${pct}%, var(--border) 100%)`;
+        }
+
+        /* ── Update Preset Active State ── */
+        function updatePresets() {
+            $$('.preset-btn').forEach(btn => {
+                btn.classList.toggle('active', parseInt(btn.dataset.len) === state.length);
+            });
+        }
+
+        /* ── Theme ── */
+        function setTheme(theme) {
+            state.theme = theme;
+            document.documentElement.setAttribute('data-theme', theme);
+            $$('.theme-opt').forEach(opt => {
+                const isActive = opt.dataset.themeVal === theme;
+                opt.classList.toggle('active', isActive);
+                opt.setAttribute('aria-selected', isActive);
+            });
+            localStorage.setItem('pm-theme', theme);
+            /* Re-render password chars to pick up new colors */
+            if (state.password) renderPasswordStatic(state.password);
+        }
+
+        function toggleThemePanel() {
+            const isOpen = themePanel.classList.contains('open');
+            themePanel.classList.toggle('open');
+            themeBtn.setAttribute('aria-expanded', !isOpen);
+        }
+
+        /* ── Event Listeners ── */
+        genBtn.addEventListener('click', generate);
+        copyBtn.addEventListener('click', copyPassword);
+
+        /* Click on password display to generate */
+        pwDisplay.addEventListener('click', generate);
+
+        /* Slider */
+        lenSlider.addEventListener('input', () => {
+            state.length = parseInt(lenSlider.value);
+            lenVal.textContent = state.length;
+            updateSliderFill();
+            updatePresets();
+        });
+
+        /* Presets */
+        $$('.preset-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+                const len = parseInt(btn.dataset.len);
+                state.length = len;
+                lenSlider.value = len;
+                lenVal.textContent = len;
+                updateSliderFill();
+                updatePresets();
+            });
+        });
+
+        /* Toggles */
+        $('#togUpper').addEventListener('change', (e) => { state.uppercase = e.target.checked; });
+        $('#togLower').addEventListener('change', (e) => { state.lowercase = e.target.checked; });
+        $('#togNums').addEventListener('change', (e) => { state.numbers = e.target.checked; });
+        $('#togSyms').addEventListener('change', (e) => { state.symbols = e.target.checked; });
+        $('#togAmbig').addEventListener('change', (e) => { state.excludeAmbiguous = e.target.checked; });
+        $('#togNoRepeat').addEventListener('change', (e) => { state.noRepeated = e.target.checked; });
+
+        /* Theme */
+        themeBtn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            toggleThemePanel();
+        });
+        $$('.theme-opt').forEach(opt => {
+            opt.addEventListener('click', () => {
+                setTheme(opt.dataset.themeVal);
+                setTimeout(() => toggleThemePanel(), 180);
+            });
+        });
+        document.addEventListener('click', (e) => {
+            if (!themePanel.contains(e.target) && e.target !== themeBtn) {
+                themePanel.classList.remove('open');
+                themeBtn.setAttribute('aria-expanded', 'false');
+            }
+        });
+
+        /* History clear */
+        histClear.addEventListener('click', () => {
+            state.history = [];
+            renderHistory();
+        });
+
+        /* Keyboard shortcuts */
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape') {
+                themePanel.classList.remove('open');
+                themeBtn.setAttribute('aria-expanded', 'false');
+            }
+        });
+
+        /* ── Init ── */
+        (function init() {
+            /* Restore theme */
+            const saved = localStorage.getItem('pm-theme');
+            if (saved && ['midnight','daylight','forest','dusk'].includes(saved)) {
+                setTheme(saved);
+            } else {
+                setTheme('midnight');
+            }
+            updateSliderFill();
+            updatePresets();
+            renderHistory();
+
+            /* Auto-generate on load */
+            setTimeout(generate, 500);
+        })();
+    </script>
+</body>
+</html>
